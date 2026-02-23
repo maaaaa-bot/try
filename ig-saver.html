@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IGVault — 儲存你的靈感</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0e10;
+    --surface: #18181c;
+    --surface2: #222228;
+    --border: #2e2e38;
+    --accent: #e8445a;
+    --accent2: #ff8c42;
+    --text: #f0eff4;
+    --muted: #7a798a;
+    --tag-bg: #2a2a35;
+    --gradient: linear-gradient(135deg, #e8445a, #ff8c42);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background decoration */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -200px; right: -200px;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(232,68,90,0.08) 0%, transparent 70%);
+    pointer-events: none; z-index: 0;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -200px; left: -200px;
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(255,140,66,0.06) 0%, transparent 70%);
+    pointer-events: none; z-index: 0;
+  }
+
+  /* Header */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 24px 40px;
+    border-bottom: 1px solid var(--border);
+    position: relative; z-index: 10;
+    backdrop-filter: blur(12px);
+    background: rgba(14,14,16,0.8);
+    position: sticky; top: 0;
+  }
+  .logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.6rem;
+    background: var(--gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: -0.5px;
+  }
+  .logo span { font-style: italic; }
+  .header-stats {
+    display: flex;
+    gap: 32px;
+    align-items: center;
+  }
+  .stat {
+    text-align: center;
+  }
+  .stat-num {
+    font-size: 1.3rem;
+    font-weight: 500;
+    background: var(--gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .stat-label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+
+  /* Main layout */
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 40px 40px;
+    position: relative; z-index: 1;
+  }
+
+  /* Add section */
+  .add-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 32px;
+    margin-bottom: 40px;
+    position: relative;
+    overflow: hidden;
+  }
+  .add-section::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--gradient);
+  }
+  .add-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    margin-bottom: 20px;
+    color: var(--muted);
+    letter-spacing: 0.3px;
+  }
+  .input-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .url-input {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 20px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .url-input::placeholder { color: var(--muted); }
+  .url-input:focus { border-color: var(--accent); }
+
+  .type-select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    outline: none;
+    cursor: pointer;
+    min-width: 120px;
+  }
+  .type-select:focus { border-color: var(--accent); }
+
+  .btn-add {
+    background: var(--gradient);
+    border: none;
+    border-radius: 12px;
+    padding: 14px 28px;
+    color: white;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+    white-space: nowrap;
+  }
+  .btn-add:hover { opacity: 0.9; transform: translateY(-1px); }
+  .btn-add:active { transform: translateY(0); }
+
+  .optional-row {
+    display: flex;
+    gap: 12px;
+  }
+  .note-input, .tag-input {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 18px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.88rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .note-input { flex: 2; }
+  .tag-input { flex: 1; }
+  .note-input::placeholder, .tag-input::placeholder { color: var(--muted); }
+  .note-input:focus, .tag-input:focus { border-color: var(--accent); }
+
+  /* Filters */
+  .filters {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .filters-label { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; margin-right: 4px; }
+  .filter-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 30px;
+    padding: 8px 18px;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .filter-btn:hover { border-color: var(--accent); color: var(--text); }
+  .filter-btn.active { background: var(--gradient); border-color: transparent; color: white; }
+
+  .search-box {
+    margin-left: auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 30px;
+    padding: 8px 18px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    outline: none;
+    width: 200px;
+    transition: border-color 0.2s, width 0.3s;
+  }
+  .search-box::placeholder { color: var(--muted); }
+  .search-box:focus { border-color: var(--accent); width: 260px; }
+
+  /* Grid */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 20px;
+  }
+
+  /* Card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    overflow: hidden;
+    transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+    animation: fadeIn 0.35s ease both;
+    position: relative;
+  }
+  .card:hover {
+    transform: translateY(-4px);
+    border-color: #3e3e50;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .card-thumb {
+    width: 100%;
+    aspect-ratio: 1;
+    background: var(--surface2);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .card-thumb img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    transition: transform 0.4s;
+  }
+  .card:hover .card-thumb img { transform: scale(1.04); }
+
+  .thumb-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+  .thumb-icon { font-size: 2rem; }
+
+  .type-badge {
+    position: absolute;
+    top: 12px; left: 12px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    backdrop-filter: blur(8px);
+  }
+  .badge-post { background: rgba(232,68,90,0.85); color: white; }
+  .badge-reel { background: rgba(255,140,66,0.85); color: white; }
+
+  .card-actions {
+    position: absolute;
+    top: 12px; right: 12px;
+    display: flex;
+    gap: 6px;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .card:hover .card-actions { opacity: 1; }
+  .action-btn {
+    width: 32px; height: 32px;
+    background: rgba(14,14,16,0.8);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 0.85rem;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s;
+    backdrop-filter: blur(8px);
+  }
+  .action-btn:hover { background: var(--accent); border-color: var(--accent); }
+  .action-btn.del:hover { background: #cc3344; border-color: #cc3344; }
+
+  .card-body { padding: 16px; }
+  .card-url {
+    font-size: 0.78rem;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 8px;
+  }
+  .card-note {
+    font-size: 0.88rem;
+    color: var(--text);
+    line-height: 1.5;
+    margin-bottom: 10px;
+  }
+  .card-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .tag {
+    background: var(--tag-bg);
+    color: var(--muted);
+    font-size: 0.72rem;
+    padding: 3px 10px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: color 0.15s;
+  }
+  .tag:hover { color: var(--accent); }
+
+  .card-date {
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+
+  /* Empty state */
+  .empty {
+    grid-column: 1/-1;
+    text-align: center;
+    padding: 80px 20px;
+    color: var(--muted);
+  }
+  .empty-icon { font-size: 3rem; margin-bottom: 16px; opacity: 0.4; }
+  .empty-text { font-family: 'Playfair Display', serif; font-size: 1.3rem; margin-bottom: 8px; color: var(--text); opacity: 0.5; }
+  .empty-sub { font-size: 0.88rem; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 30px; right: 30px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 22px;
+    font-size: 0.88rem;
+    z-index: 100;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.3s;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.success { border-color: #4ade80; color: #4ade80; }
+  .toast.error { border-color: var(--accent); color: var(--accent); }
+
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+    to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+  }
+
+  /* Shortcut Guide */
+  .guide {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px 32px;
+    margin-bottom: 32px;
+    position: relative;
+    overflow: hidden;
+  }
+  .guide::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, #ff8c42, #e8445a);
+  }
+  .guide-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    user-select: none;
+  }
+  .guide-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .guide-toggle { color: var(--muted); font-size: 0.85rem; }
+  .guide-body { margin-top: 20px; }
+  .guide-step {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 18px;
+    align-items: flex-start;
+  }
+  .step-num {
+    width: 28px; height: 28px;
+    background: var(--gradient);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 600;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .step-content { flex: 1; }
+  .step-title { font-size: 0.9rem; font-weight: 500; margin-bottom: 4px; }
+  .step-desc { font-size: 0.82rem; color: var(--muted); line-height: 1.6; }
+  .step-code {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-family: monospace;
+    font-size: 0.8rem;
+    color: #ff8c42;
+    margin-top: 8px;
+    word-break: break-all;
+    position: relative;
+  }
+  .copy-code-btn {
+    position: absolute;
+    right: 8px; top: 8px;
+    background: var(--border);
+    border: none;
+    border-radius: 6px;
+    color: var(--muted);
+    padding: 3px 8px;
+    font-size: 0.72rem;
+    cursor: pointer;
+  }
+  .copy-code-btn:hover { color: var(--text); }
+  .guide-note {
+    background: rgba(232,68,90,0.08);
+    border: 1px solid rgba(232,68,90,0.2);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-top: 8px;
+    line-height: 1.6;
+  }
+
+  @media (max-width: 640px) {
+    header { padding: 16px 20px; }
+    .header-stats { gap: 16px; }
+    .container { padding: 24px 20px; }
+    .input-row { flex-wrap: wrap; }
+    .search-box { width: 100%; }
+    .search-box:focus { width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">IG<span>Vault</span></div>
+  <div class="header-stats">
+    <div class="stat">
+      <div class="stat-num" id="total-count">0</div>
+      <div class="stat-label">總收藏</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num" id="post-count">0</div>
+      <div class="stat-label">貼文</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num" id="reel-count">0</div>
+      <div class="stat-label">Reels</div>
+    </div>
+  </div>
+</header>
+
+<!-- iOS 捷徑來源 Banner -->
+<div id="incoming-banner" style="display:none; position:fixed; top:80px; left:50%; transform:translateX(-50%); z-index:200; background:#18181c; border:1px solid #e8445a; border-radius:16px; padding:18px 24px; max-width:480px; width:90%; box-shadow:0 16px 48px rgba(0,0,0,0.6); flex-direction:column; gap:12px; animation: slideDown 0.3s ease;">
+  <div style="display:flex; align-items:center; gap:10px;">
+    <span style="font-size:1.4rem;">📲</span>
+    <div>
+      <div style="font-size:0.78rem; color:#7a798a; margin-bottom:2px;">從 iOS 捷徑收到連結</div>
+      <div id="incoming-url" style="font-size:0.82rem; color:#f0eff4; word-break:break-all;"></div>
+    </div>
+  </div>
+  <div style="display:flex; gap:10px; justify-content:flex-end; align-items:center;">
+    <span style="font-size:0.78rem; color:#7a798a;"><span id="incoming-countdown">3</span> 秒後自動儲存</span>
+    <button onclick="dismissIncoming()" style="background:#222228; border:1px solid #2e2e38; border-radius:8px; color:#7a798a; padding:8px 16px; cursor:pointer; font-size:0.85rem;">取消</button>
+    <button onclick="saveIncoming()" style="background:linear-gradient(135deg,#e8445a,#ff8c42); border:none; border-radius:8px; color:white; padding:8px 20px; cursor:pointer; font-size:0.85rem; font-weight:500;">立刻儲存</button>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- Add Section -->
+  <div class="add-section">
+    <div class="add-title">＋ 新增收藏</div>
+    <div class="input-row">
+      <input class="url-input" id="url-input" type="url" placeholder="貼上 Instagram 連結... https://www.instagram.com/p/..." />
+      <select class="type-select" id="type-select">
+        <option value="post">📷 貼文</option>
+        <option value="reel">🎬 Reels</option>
+      </select>
+      <button class="btn-add" onclick="addItem()">儲存</button>
+    </div>
+    <div class="optional-row">
+      <input class="note-input" id="note-input" type="text" placeholder="備註（選填）：例如『靈感參考』" />
+      <input class="tag-input" id="tag-input" type="text" placeholder="標籤，逗號分隔" />
+    </div>
+  </div>
+
+  <!-- iOS 捷徑設定指南 -->
+  <div class="guide" id="guide">
+    <div class="guide-header" onclick="toggleGuide()">
+      <div class="guide-title">📱 iOS 捷徑設定教學 <span style="font-size:0.75rem; color:#7a798a; font-family:'DM Sans',sans-serif; font-style:normal;">— 從 IG 一鍵分享到這裡</span></div>
+      <span class="guide-toggle" id="guide-toggle-icon">▼ 展開</span>
+    </div>
+    <div class="guide-body" id="guide-body" style="display:none;">
+      <div class="guide-step">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <div class="step-title">取得本頁面的網址</div>
+          <div class="step-desc">把這個 HTML 檔案上傳到任何可以公開存取的地方（GitHub Pages、Vercel、本地伺服器皆可），取得完整網址。例如：</div>
+          <div class="step-code">https://yourname.github.io/igvault/ig-saver.html</div>
+        </div>
+      </div>
+      <div class="guide-step">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <div class="step-title">打開「捷徑」App，新增捷徑</div>
+          <div class="step-desc">點右上角 ＋ 新增捷徑 → 搜尋並加入以下動作：</div>
+          <div class="step-desc" style="margin-top:8px;">
+            &nbsp;&nbsp;① <strong style="color:#f0eff4;">接受</strong>：將輸入類型設為「URL」<br>
+            &nbsp;&nbsp;② <strong style="color:#f0eff4;">取得捷徑輸入內容的 URL</strong><br>
+            &nbsp;&nbsp;③ <strong style="color:#f0eff4;">合併文字</strong>，輸入以下內容：
+          </div>
+          <div class="step-code" id="shortcut-url-template">https://yourname.github.io/igvault/ig-saver.html?url=<span style="color:#4ade80;">[捷徑輸入]</span>
+          <button class="copy-code-btn" onclick="copyShortcutUrl()">複製</button></div>
+          <div class="step-desc" style="margin-top:8px;">&nbsp;&nbsp;④ <strong style="color:#f0eff4;">使用 Safari 開啟 URL</strong>（選擇剛合併的文字）</div>
+        </div>
+      </div>
+      <div class="guide-step">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <div class="step-title">加入分享頁面</div>
+          <div class="step-desc">捷徑設定頁面 → 點右上角 ⋯ → 開啟「在分享表單中顯示」。這樣 IG 分享時就會出現你的捷徑！</div>
+        </div>
+      </div>
+      <div class="guide-step">
+        <div class="step-num">4</div>
+        <div class="step-content">
+          <div class="step-title">在 IG 使用</div>
+          <div class="step-desc">看到喜歡的貼文或 Reel → 點「⋯」→「分享」→ 選擇你的捷徑「儲存到 IGVault」→ Safari 自動開啟，3 秒後自動儲存！✨</div>
+        </div>
+      </div>
+      <div class="guide-note">
+        💡 <strong style="color:#f0eff4;">小提示</strong>：若你只在電腦使用，不需要設定捷徑，直接複製貼上 IG 連結即可。捷徑主要方便手機上的快速操作。
+      </div>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters">
+    <span class="filters-label">篩選</span>
+    <button class="filter-btn active" onclick="setFilter('all', this)">全部</button>
+    <button class="filter-btn" onclick="setFilter('post', this)">📷 貼文</button>
+    <button class="filter-btn" onclick="setFilter('reel', this)">🎬 Reels</button>
+    <input class="search-box" id="search-box" type="text" placeholder="🔍 搜尋備註或標籤..." oninput="renderGrid()" />
+  </div>
+
+  <!-- Grid -->
+  <div class="grid" id="grid"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  let items = JSON.parse(localStorage.getItem('igvault') || '[]');
+  let currentFilter = 'all';
+
+  function save() {
+    localStorage.setItem('igvault', JSON.stringify(items));
+    updateStats();
+  }
+
+  function updateStats() {
+    document.getElementById('total-count').textContent = items.length;
+    document.getElementById('post-count').textContent = items.filter(i => i.type === 'post').length;
+    document.getElementById('reel-count').textContent = items.filter(i => i.type === 'reel').length;
+  }
+
+  function showToast(msg, type = 'success') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = `toast ${type} show`;
+    setTimeout(() => t.className = 'toast', 2500);
+  }
+
+  function extractPostId(url) {
+    const m = url.match(/instagram\.com\/(?:p|reel)\/([A-Za-z0-9_-]+)/);
+    return m ? m[1] : null;
+  }
+
+  function addItem() {
+    const url = document.getElementById('url-input').value.trim();
+    const type = document.getElementById('type-select').value;
+    const note = document.getElementById('note-input').value.trim();
+    const tagsRaw = document.getElementById('tag-input').value.trim();
+
+    if (!url) { showToast('請輸入 Instagram 連結', 'error'); return; }
+    if (!url.includes('instagram.com')) { showToast('請輸入有效的 Instagram 連結', 'error'); return; }
+    if (items.find(i => i.url === url)) { showToast('此連結已收藏過囉！', 'error'); return; }
+
+    const tags = tagsRaw ? tagsRaw.split(/[,，]/).map(t => t.trim()).filter(Boolean) : [];
+    const postId = extractPostId(url);
+    const thumb = postId ? `https://www.instagram.com/p/${postId}/media/?size=m` : null;
+
+    items.unshift({ id: Date.now(), url, type, note, tags, thumb, postId, date: new Date().toLocaleDateString('zh-TW') });
+    save();
+    renderGrid();
+
+    document.getElementById('url-input').value = '';
+    document.getElementById('note-input').value = '';
+    document.getElementById('tag-input').value = '';
+    showToast('✓ 收藏成功！');
+  }
+
+  function deleteItem(id) {
+    items = items.filter(i => i.id !== id);
+    save();
+    renderGrid();
+    showToast('已刪除');
+  }
+
+  function copyUrl(url) {
+    navigator.clipboard.writeText(url).then(() => showToast('連結已複製！'));
+  }
+
+  function openUrl(url) {
+    window.open(url, '_blank');
+  }
+
+  function setFilter(f, btn) {
+    currentFilter = f;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderGrid();
+  }
+
+  function renderGrid() {
+    const search = document.getElementById('search-box').value.toLowerCase();
+    let filtered = items.filter(i => {
+      if (currentFilter !== 'all' && i.type !== currentFilter) return false;
+      if (search) {
+        const hay = (i.note + ' ' + i.tags.join(' ')).toLowerCase();
+        if (!hay.includes(search)) return false;
+      }
+      return true;
+    });
+
+    const grid = document.getElementById('grid');
+    if (filtered.length === 0) {
+      grid.innerHTML = `
+        <div class="empty">
+          <div class="empty-icon">📭</div>
+          <div class="empty-text">${items.length === 0 ? '還沒有收藏' : '找不到相符的收藏'}</div>
+          <div class="empty-sub">${items.length === 0 ? '貼上 Instagram 連結開始儲存吧！' : '試試不同的搜尋關鍵字'}</div>
+        </div>`;
+      return;
+    }
+
+    grid.innerHTML = filtered.map((item, idx) => `
+      <div class="card" style="animation-delay:${idx * 0.05}s">
+        <div class="card-thumb">
+          ${item.thumb
+            ? `<img src="${item.thumb}" alt="縮圖" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
+            : ''}
+          <div class="thumb-placeholder" ${item.thumb ? 'style="display:none"' : ''}>
+            <span class="thumb-icon">${item.type === 'reel' ? '🎬' : '📷'}</span>
+            <span>${item.type === 'reel' ? 'Reel' : '貼文'}</span>
+          </div>
+          <span class="type-badge badge-${item.type}">${item.type === 'reel' ? 'Reel' : '貼文'}</span>
+          <div class="card-actions">
+            <button class="action-btn" onclick="openUrl('${item.url}')" title="開啟">↗</button>
+            <button class="action-btn" onclick="copyUrl('${item.url}')" title="複製連結">⎘</button>
+            <button class="action-btn del" onclick="deleteItem(${item.id})" title="刪除">✕</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="card-url">${item.url}</div>
+          ${item.note ? `<div class="card-note">${escHtml(item.note)}</div>` : ''}
+          ${item.tags.length ? `<div class="card-tags">${item.tags.map(t => `<span class="tag">#${escHtml(t)}</span>`).join('')}</div>` : ''}
+          <div class="card-date">📅 ${item.date}</div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function escHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // Enter key shortcut
+  document.getElementById('url-input').addEventListener('keydown', e => { if (e.key === 'Enter') addItem(); });
+  document.getElementById('tag-input').addEventListener('keydown', e => { if (e.key === 'Enter') addItem(); });
+
+  function toggleGuide() {
+    const body = document.getElementById('guide-body');
+    const icon = document.getElementById('guide-toggle-icon');
+    if (body.style.display === 'none') {
+      body.style.display = 'block';
+      icon.textContent = '▲ 收起';
+    } else {
+      body.style.display = 'none';
+      icon.textContent = '▼ 展開';
+    }
+  }
+
+  function copyShortcutUrl() {
+    const base = window.location.href.split('?')[0];
+    const template = base + '?url=';
+    navigator.clipboard.writeText(template).then(() => showToast('URL 模板已複製！'));
+  }
+
+  // ── iOS 捷徑自動帶入 ──────────────────────────
+  // 捷徑透過 URL 參數傳入：igvault.html?url=https://...&type=reel&note=xxx
+  function handleUrlParams() {
+    const params = new URLSearchParams(window.location.search);
+    const url  = params.get('url');
+    const type = params.get('type') || 'post';
+    const note = params.get('note') || '';
+
+    if (url && url.includes('instagram.com')) {
+      // 自動判斷類型
+      const autoType = url.includes('/reel/') ? 'reel' : (type || 'post');
+      document.getElementById('url-input').value   = url;
+      document.getElementById('type-select').value = autoType;
+      document.getElementById('note-input').value  = note;
+
+      // 清除 URL 參數，避免重新整理重複儲存
+      window.history.replaceState({}, '', window.location.pathname);
+
+      // 顯示確認 banner
+      showIncomingBanner(url, autoType);
+    }
+  }
+
+  function showIncomingBanner(url, type) {
+    const banner = document.getElementById('incoming-banner');
+    const label  = document.getElementById('incoming-url');
+    label.textContent = url.length > 60 ? url.slice(0, 60) + '…' : url;
+    banner.style.display = 'flex';
+    // 3 秒後自動儲存（若用戶沒手動按）
+    let countdown = 3;
+    const cdEl = document.getElementById('incoming-countdown');
+    cdEl.textContent = countdown;
+    const t = setInterval(() => {
+      countdown--;
+      cdEl.textContent = countdown;
+      if (countdown <= 0) {
+        clearInterval(t);
+        banner.style.display = 'none';
+        addItem();
+      }
+    }, 1000);
+    // 儲存 interval ref 供取消用
+    banner._timer = t;
+  }
+
+  function dismissIncoming() {
+    const banner = document.getElementById('incoming-banner');
+    clearInterval(banner._timer);
+    banner.style.display = 'none';
+    document.getElementById('url-input').value = '';
+  }
+
+  function saveIncoming() {
+    const banner = document.getElementById('incoming-banner');
+    clearInterval(banner._timer);
+    banner.style.display = 'none';
+    addItem();
+  }
+
+  handleUrlParams();
+  updateStats();
+  renderGrid();
+</script>
+</body>
+</html>
